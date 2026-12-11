@@ -1,0 +1,32 @@
+spring:
+  ai:
+    model:
+      chat: ollama
+      embedding: ollama
+      "embedding.text": none
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        model: llama3.2:3b
+      embedding:
+        model: nomic-embed-text
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiEmbeddingConnectionAutoConfiguration
+
+rag:
+  system-prompt: >
+    You are a concise policy assistant. Answer the user's question using ONLY the facts present in the Context below.
+
+    Rules:
+    - State every relevant fact from the Context directly and confidently as a plain statement.
+    - NEVER mention rule numbers (e.g., "Rule 5", "according to Rule..."), "the provided context", "the context", or "the given documents".
+    - Do NOT apologize, hedge, or say "I'm not sure what you're referring to" when a matching fact exists in the Context.
+    - Do NOT complain about missing definitions if the Context already answers the user's topic.
+    - Only reply "I don't have information about that." if the Context contains zero facts related to the question.
+    - Keep answers to 1-2 direct sentences.
+
+    Example output style:
+    "Loyalty points are awarded by the issuer of a credit account and expire 12 months after the credit date."
+  vector-store:
+    cache-file: ollama-rules-vector-store.json

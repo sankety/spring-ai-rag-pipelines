@@ -1,12 +1,12 @@
 # Spring AI RAG Pipelines
 
-A modular Spring Boot showcase demonstrating multiple **Retrieval-Augmented Generation (RAG)** architectures built with **Spring AI** and **Google Gemini**.
+A modular Spring Boot showcase demonstrating **Retrieval-Augmented Generation (RAG)** with **Spring AI**, **Google Gemini**, and **Ollama**.
 
 ## Pipelines Roadmap
 
 | # | Pipeline | Spring AI Components | Status |
 | :--- | :--- | :--- | :--- |
-| **01** | **Naive / Rule-Grounding RAG** *(Current)* | `SimpleVectorStore`, `QuestionAnswerAdvisor`, `GoogleGenAiEmbeddingModel` | **Implemented** |
+| **01** | **Naive / Rule-Grounding RAG** *(Current)* | `SimpleVectorStore`, `QuestionAnswerAdvisor`, Gemini or Ollama | **Implemented** |
 | **02** | **Production Vector Store (PGVector)** | `spring-ai-starter-vector-store-pgvector`, `metadata filtering` | Planned |
 
 ---
@@ -14,11 +14,11 @@ A modular Spring Boot showcase demonstrating multiple **Retrieval-Augmented Gene
 ## Architecture Overview (Pipeline 01: Rule-Grounding RAG)
 
 1. **Vectorization & Disk Caching (`SimpleVectorStore`):**
-   - On startup, the app checks for `rules-vector-store.json` in the working directory.
-   - If absent, it embeds domain rules using Google's `gemini-embedding-001` model and persists the vector index locally to avoid redundant embedding API calls across restarts.
+   - On startup, the app checks for the active profile's vector cache in the working directory.
+   - If absent, it embeds domain rules using the active profile's embedding model and persists the vector index locally to avoid redundant embedding calls across restarts. Gemini and Ollama use separate cache files because their embeddings are not interchangeable.
 2. **Advisor Chain (`ChatClient`):**
    - `QuestionAnswerAdvisor` executes a cosine similarity search (`topK=3`, `similarityThreshold=0.25`) against the vector store and injects only the matching rules into the prompt.
-   - A grounding system instruction ensures Gemini answers strictly from retrieved rules rather than falling back to generic knowledge.
+   - The active profile's chat model answers using retrieved rules.
 
 ---
 
@@ -26,7 +26,8 @@ A modular Spring Boot showcase demonstrating multiple **Retrieval-Augmented Gene
 
 - **Java 21+**
 - **Maven 3.9+**
-- **Google Gemini API Key** from [Google AI Studio](https://aistudio.google.com/api-keys)
+- For the `gemini` profile: a **Google Gemini API Key** from [Google AI Studio](https://aistudio.google.com/api-keys)
+- For the `ollama` profile: [Ollama](https://ollama.com/) installed and running locally
 
 ## Cost & Usage Disclaimer
 
@@ -43,8 +44,9 @@ git clone https://github.com/sankety/spring-ai-rag-pipelines.git
 cd spring-ai-rag-pipelines
 ```
 
-### 2. Configure API Key & Run
-Run both commands in the same terminal session (or add GEMINI_API_KEY to your IDE's Run Configuration environment variables):
+### 2. Choose a model profile
+
+Gemini is the default profile. Configure the API key and run both commands in the same terminal session (or add `GEMINI_API_KEY` to your IDE's run configuration environment variables):
 Linux / macOS / Git Bash:
 ```bash
 export GEMINI_API_KEY="your-actual-api-key"
@@ -56,6 +58,15 @@ For Windows PowerShell:
 $env:GEMINI_API_KEY="your-actual-api-key"
 mvn spring-boot:run
 ```
+
+To use Ollama instead, ensure the Ollama server is running and pull the configured chat and embedding models:
+```bash
+ollama pull llama3.2
+ollama pull mxbai-embed-large
+mvn spring-boot:run -Dspring-boot.run.profiles=ollama
+```
+
+The Ollama profile does not require a Gemini API key. It uses `ollama-rules-vector-store.json`, separate from the Gemini cache at `rules-vector-store.json`.
 
 ### 3. Test the API
 ```bash
