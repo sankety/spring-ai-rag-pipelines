@@ -17,7 +17,7 @@ A modular Spring Boot showcase demonstrating **Retrieval-Augmented Generation (R
    - On startup, the app checks for the active profile's vector cache in the working directory.
    - If absent, it embeds domain rules using the active profile's embedding model and persists the vector index locally to avoid redundant embedding calls across restarts. Gemini and Ollama use separate cache files because their embeddings are not interchangeable.
 2. **Advisor Chain (`ChatClient`):**
-   - `QuestionAnswerAdvisor` executes a cosine similarity search (`topK=3`, `similarityThreshold=0.25`) against the vector store and injects only the matching rules into the prompt.
+   - `QuestionAnswerAdvisor` executes a cosine similarity search (`topK=3`, `similarityThreshold=0.5`) against the vector store and injects only the matching rules into the prompt.
    - The active profile's chat model answers using retrieved rules.
 
 ---
@@ -61,12 +61,12 @@ mvn spring-boot:run
 
 To use Ollama instead, ensure the Ollama server is running and pull the configured chat and embedding models:
 ```bash
-ollama pull llama3.2
-ollama pull mxbai-embed-large
+ollama pull llama3.2:3b
+ollama pull nomic-embed-text
 mvn spring-boot:run -Dspring-boot.run.profiles=ollama
 ```
 
-The Ollama profile does not require a Gemini API key. It uses `ollama-rules-vector-store.json`, separate from the Gemini cache at `rules-vector-store.json`.
+The Ollama profile does not require a Gemini API key. It uses `ollama-rules-vector-store.json`, separate from the Gemini cache at `gemini-rules-vector-store.json`.
 
 ### 3. Test the API
 ```bash
