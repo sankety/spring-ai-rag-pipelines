@@ -1,0 +1,22 @@
+spring:
+  ai:
+    model:
+      chat: google-genai
+      embedding: none
+      "embedding.text": google-genai
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY}
+        chat:
+          options:
+            model: gemini-3.1-flash-lite
+            thinking-level: LOW
+        embedding:
+          api-key: ${GEMINI_API_KEY}
+          text:
+            model: gemini-embedding-001
+
+rag:
+  system-prompt: ''
+  vector-store:
+    cache-file: gemini-rules-vector-store.json

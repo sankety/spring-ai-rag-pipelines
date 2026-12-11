@@ -1,7 +1,5 @@
 package io.github.sankety.config;
 
-import java.io.File;
-import java.util.List;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
 import org.springframework.ai.document.Document;
@@ -9,16 +7,23 @@ import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.util.StringUtils;
+
+import java.io.File;
+import java.util.List;
 
 @Configuration
 public class RagConfig {
 
     @Bean
-    public VectorStore vectorStore(EmbeddingModel embeddingModel) {
+    public VectorStore vectorStore(
+            EmbeddingModel embeddingModel,
+            @Value("${rag.vector-store.cache-file:rules-vector-store.json}") String cacheFilePath) {
         SimpleVectorStore store = SimpleVectorStore.builder(embeddingModel).build();
-        File cacheFile = new File("rules-vector-store.json");
+        File cacheFile = new File(cacheFilePath);
 
         // Load cached vectors if already generated; otherwise embed the 10 rules once
         if (cacheFile.exists()) {
@@ -44,14 +49,16 @@ public class RagConfig {
     }
 
     @Bean
-    public ChatClient chatClient(ChatClient.Builder builder, VectorStore vectorStore) {
+    public ChatClient chatClient(ChatClient.Builder builder, VectorStore vectorStore, @Value("${rag.system-prompt}") String systemPrompt) {
         QuestionAnswerAdvisor ragAdvisor = QuestionAnswerAdvisor.builder(vectorStore)
                 .searchRequest(SearchRequest.builder()
                         .topK(3)                 // Inject only the top 3 matching rules
                         .similarityThreshold(0.5) // Ignore unrelated rules below 0.5 similarity
                         .build())
                 .build();
-
+        if (StringUtils.hasText(systemPrompt)) {
+            builder.defaultSystem(systemPrompt);
+        }
         return builder
                 .defaultAdvisors(ragAdvisor)
                 .build();
