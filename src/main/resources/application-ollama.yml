@@ -27,6 +27,12 @@ rag:
     - Keep answers to 1-2 direct sentences.
 
     Example output style:
-    "Loyalty points are awarded by the issuer of a credit account and expire 12 months after the credit date."
+    "Domestic shipping takes 3 to 5 business days."
   vector-store:
     cache-file: ollama-rules-vector-store.json
+
+app:
+  rag:
+    embedding-dimensions: 768
+    pgvector-table: rules_ollama_vectors
+    pgvector-index-type: HNSW

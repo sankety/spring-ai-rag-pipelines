@@ -1,3 +1,6 @@
 spring:
   profiles:
     default: gemini
+  ai:
+    vectorstore:
+      type: simple

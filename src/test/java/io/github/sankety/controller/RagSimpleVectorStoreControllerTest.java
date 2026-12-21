@@ -22,7 +22,7 @@ class RagSimpleVectorStoreControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockitoBean
+    @MockitoBean(name = "simpleVectorStoreChatClient")
     private ChatClient chatClient;
 
     private ChatClient.ChatClientRequestSpec requestSpec;
