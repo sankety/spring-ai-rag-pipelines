@@ -7,7 +7,7 @@ A modular Spring Boot showcase demonstrating **Retrieval-Augmented Generation (R
 | # | Pipeline | Spring AI Components | Status |
 | :--- | :--- | :--- | :--- |
 | **01** | **Naive / Rule-Grounding RAG** *(Current)* | `SimpleVectorStore`, `QuestionAnswerAdvisor`, Gemini or Ollama | **Implemented** |
-| **02** | **Production Vector Store (PGVector)** | `spring-ai-starter-vector-store-pgvector`, `metadata filtering` | Planned |
+| **02** | **Production Vector Store (PGVector)** | `spring-ai-starter-vector-store-pgvector`, `metadata filtering` | **Implemented** |
 
 ---
 
@@ -28,6 +28,7 @@ A modular Spring Boot showcase demonstrating **Retrieval-Augmented Generation (R
 - **Maven 3.9+**
 - For the `gemini` profile: a **Google Gemini API Key** from [Google AI Studio](https://aistudio.google.com/api-keys)
 - For the `ollama` profile: [Ollama](https://ollama.com/) installed and running locally
+- For Pipeline 02: Docker with the Docker Compose plugin
 
 ## Cost & Usage Disclaimer
 
@@ -71,6 +72,36 @@ The Ollama profile does not require a Gemini API key. It uses `ollama-rules-vect
 ### 3. Test the API
 ```bash
 curl "http://localhost:8080/rag/simple-vector-store?prompt=tell%20me%20about%20loyalty%20points"
+```
+
+### 4. Run Pipeline 02 with PGVector (optional)
+
+Start the local PostgreSQL + `pgvector` service from the repository root:
+```bash
+docker compose -f src/main/resources/docker-compose.yml up -d
+```
+
+Keep the provider profile active along with `pgvector`. For Gemini, set `GEMINI_API_KEY` as shown above, then run:
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=gemini,pgvector
+```
+
+For Ollama, ensure its server and configured models are available, then run:
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=ollama,pgvector -Dspring-boot.run.jvmArguments="-Duser.timezone=Asia/Kolkata"
+```
+
+The PGVector profile creates and seeds a provider-specific table; standard-tier documents are returned by default, and category can be added as an optional filter:
+```bash
+curl "http://localhost:8080/rag/pgvector?prompt=do%20loyalty%20points%20expire&tier=standard&category=loyalty"
+curl "http://localhost:8080/rag/pgvector?prompt=do%20loyalty%20points%20expire&tier=platinum&category=loyalty"
+```
+
+Gemini uses 3072-dimensional embeddings with exact search (`index-type: NONE`), because PGVector's HNSW index supports at most 2000 dimensions. Ollama uses 768 dimensions with HNSW. The default profile selects the simple vector store and has no datasource settings, so Pipeline 01 does not require PostgreSQL. Local database settings can be overridden with `PGVECTOR_DB_URL`, `PGVECTOR_DB_USERNAME`, and `PGVECTOR_DB_PASSWORD`.
+
+Stop the local service when it is no longer needed:
+```bash
+docker compose -f src/main/resources/docker-compose.yml down
 ```
 
 ## License & Liability

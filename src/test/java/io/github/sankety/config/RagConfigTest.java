@@ -13,6 +13,7 @@ import org.springframework.ai.vectorstore.VectorStore;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -39,27 +40,44 @@ class RagConfigTest {
         EmbeddingModel embeddingModel = embeddingModelWithSyntheticResponses();
         Path cacheFile = tempDir.resolve("rules.json");
 
-        VectorStore vectorStore = ragConfig.vectorStore(embeddingModel, cacheFile.toString());
+        VectorStore vectorStore = ragConfig.simpleVectorStore(embeddingModel, cacheFile.toString());
 
         assertInstanceOf(SimpleVectorStore.class, vectorStore);
         assertTrue(Files.exists(cacheFile));
         String cacheContents = Files.readString(cacheFile);
-        assertTrue(cacheContents.contains("Rule 1: Refunds above"));
-        assertEquals(10, cacheContents.split("\"text\"").length - 1);
+        assertTrue(cacheContents.contains("Refunds above"));
+        assertEquals(11, cacheContents.split("\"text\"").length - 1);
         verify(embeddingModel, atLeastOnce()).embed(any(Document.class));
     }
 
     @Test
     void vectorStoreLoadsExistingCacheWithoutCallingEmbeddingModel() {
         Path cacheFile = tempDir.resolve("existing-rules.json");
-        ragConfig.vectorStore(embeddingModelWithSyntheticResponses(), cacheFile.toString());
+        ragConfig.simpleVectorStore(embeddingModelWithSyntheticResponses(), cacheFile.toString());
         EmbeddingModel embeddingModel = mock(EmbeddingModel.class);
         when(embeddingModel.dimensions()).thenReturn(2);
 
-        VectorStore vectorStore = ragConfig.vectorStore(embeddingModel, cacheFile.toString());
+        VectorStore vectorStore = ragConfig.simpleVectorStore(embeddingModel, cacheFile.toString());
 
         assertInstanceOf(SimpleVectorStore.class, vectorStore);
         verify(embeddingModel, never()).embed(any(Document.class));
+    }
+
+    @Test
+    void pgVectorDocumentsHaveTierSpecificLoyaltyRulesAndStructuredMetadata() {
+        List<Document> documents = RagConfig.pgVectorDocuments();
+
+        assertTrue(documents.stream().anyMatch(document ->
+                "standard".equals(document.getMetadata().get("tier"))
+                        && document.getText().contains("12 months")));
+        assertTrue(documents.stream().anyMatch(document ->
+                "platinum".equals(document.getMetadata().get("tier"))
+                        && document.getText().contains("24 months")));
+        assertTrue(documents.stream().allMatch(document ->
+                document.getMetadata().containsKey("category")
+                        && document.getMetadata().containsKey("tier")
+                        && document.getMetadata().containsKey("region")));
+        assertEquals(documents.size(), documents.stream().map(Document::getId).distinct().count());
     }
 
     @Test
@@ -71,7 +89,7 @@ class RagConfigTest {
         when(builder.defaultAdvisors(any(Advisor[].class))).thenReturn(builder);
         when(builder.build()).thenReturn(chatClient);
 
-        ChatClient configuredClient = ragConfig.chatClient(builder, vectorStore,
+        ChatClient configuredClient = ragConfig.simpleVectorStoreChatClient(builder, vectorStore,
                 "Answer using the retrieved rules.");
 
         assertSame(chatClient, configuredClient);
@@ -88,7 +106,7 @@ class RagConfigTest {
         when(builder.defaultAdvisors(any(Advisor[].class))).thenReturn(builder);
         when(builder.build()).thenReturn(chatClient);
 
-        ChatClient configuredClient = ragConfig.chatClient(builder, vectorStore, "   ");
+        ChatClient configuredClient = ragConfig.simpleVectorStoreChatClient(builder, vectorStore, "   ");
 
         assertSame(chatClient, configuredClient);
         verify(builder, never()).defaultSystem(anyString());

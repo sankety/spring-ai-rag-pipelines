@@ -1,0 +1,15 @@
+spring:
+  ai:
+    vectorstore:
+      type: pgvector
+      pgvector:
+        initialize-schema: true
+        index-type: ${app.rag.pgvector-index-type}
+        distance-type: COSINE_DISTANCE
+        dimensions: ${app.rag.embedding-dimensions}
+        table-name: ${app.rag.pgvector-table}
+        schema-validation: true
+  datasource:
+    url: ${PGVECTOR_DB_URL:jdbc:postgresql://localhost:5432/rag_db}
+    username: ${PGVECTOR_DB_USERNAME:rag_user}
+    password: ${PGVECTOR_DB_PASSWORD:rag_password}

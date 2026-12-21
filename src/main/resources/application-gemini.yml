@@ -20,3 +20,9 @@ rag:
   system-prompt: ''
   vector-store:
     cache-file: gemini-rules-vector-store.json
+
+app:
+  rag:
+    embedding-dimensions: 3072
+    pgvector-table: rules_gemini_vectors
+    pgvector-index-type: NONE
