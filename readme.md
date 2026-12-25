@@ -8,6 +8,7 @@ A modular Spring Boot showcase demonstrating **Retrieval-Augmented Generation (R
 | :--- | :--- | :--- | :--- |
 | **01** | **Naive / Rule-Grounding RAG** *(Current)* | `SimpleVectorStore`, `QuestionAnswerAdvisor`, Gemini or Ollama | **Implemented** |
 | **02** | **Production Vector Store (PGVector)** | `spring-ai-starter-vector-store-pgvector`, `metadata filtering` | **Implemented** |
+| **03** | **Tool-Augmented Material Pricing** | `pg_trgm`, `JdbcClient`, Spring AI `@Tool` calling | **Implemented** |
 
 ---
 
@@ -102,6 +103,17 @@ Gemini uses 3072-dimensional embeddings with exact search (`index-type: NONE`), 
 Stop the local service when it is no longer needed:
 ```bash
 docker compose -f src/main/resources/docker-compose.yml down
+```
+
+### 5. Run Pipeline 03 material pricing tools (optional)
+
+Pipeline 03 uses the same PostgreSQL service and provider profile combinations. The application initializes the `pg_trgm`
+extension and `materials` table, then seeds the catalog once when the table is empty.
+
+```bash
+curl "http://localhost:8080/rag/tools/estimate?prompt=What%20is%20the%20price%20of%20Steel%20Pin"
+curl "http://localhost:8080/rag/tools/estimate?prompt=Estimate%2050%20steel%20pins%20and%203%20rubber%20belts"
+curl "http://localhost:8080/rag/tools/estimate?prompt=Price%20for%20ruber%20v%20belt"
 ```
 
 ## License & Liability

@@ -1,4 +1,8 @@
 spring:
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema-materials.sql
   ai:
     vectorstore:
       type: pgvector
