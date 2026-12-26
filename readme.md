@@ -8,6 +8,7 @@ A modular Spring Boot showcase demonstrating **Retrieval-Augmented Generation (R
 | :--- | :--- | :--- | :--- |
 | **01** | **Naive / Rule-Grounding RAG** *(Current)* | `SimpleVectorStore`, `QuestionAnswerAdvisor`, Gemini or Ollama | **Implemented** |
 | **02** | **Production Vector Store (PGVector)** | `spring-ai-starter-vector-store-pgvector`, `metadata filtering` | **Implemented** |
+| **03** | **Tool-Augmented Material Pricing** | `pg_trgm`, `JdbcClient`, Spring AI `@Tool` calling | **Implemented** |
 
 ---
 
@@ -103,6 +104,45 @@ Stop the local service when it is no longer needed:
 ```bash
 docker compose -f src/main/resources/docker-compose.yml down
 ```
+
+### 5. Run Pipeline 03 material pricing tools (optional)
+
+Pipeline 03 uses the same PostgreSQL service and provider profile combinations. The application initializes the `pg_trgm`
+extension and `materials` table, then seeds the catalog once when the table is empty.
+
+```bash
+curl "http://localhost:8080/rag/tools/estimate?prompt=What%20is%20the%20price%20of%20Steel%20Pin"
+curl "http://localhost:8080/rag/tools/estimate?prompt=Estimate%2050%20steel%20pins%20and%203%20rubber%20belts"
+curl "http://localhost:8080/rag/tools/estimate?prompt=Price%20for%20ruber%20v%20belt"
+```
+## Pipeline 03: Structured SQL (`pg_trgm`) + `@Tool` Calling — Model Analysis
+
+Unlike Pipeline 02 (deterministic `PGVector` retrieval on every request), Pipeline 03 uses **model-driven retrieval** over 100k structured rows in PostgreSQL (`JdbcClient` + `pg_trgm` GIN index) via two Spring AI `@Tool` methods: `searchMaterials` and `calculateLineCost`.
+
+The two-tool split is **intentionally kept as-is** (rather than collapsed into a single 1-hop Java tool) to expose real-world differences between a cloud frontier model (**Gemini**) and a small local model (**Ollama `llama3.2:3b`**) on the exact same codebase.
+
+### Benchmark Summary
+
+| Scenario | Gemini (`gemini,pgvector`) | Ollama (`llama3.2:3b` / `ollama,pgvector`) |
+| :--- | :--- | :--- |
+| **Vague 1-hop (`"pipes"`)** | **Initially failed:** Skipped `searchMaterials` in `AUTO` mode and hallucinated generic pipe types. **Fixed** via wider `@Tool` description + "Zero Prior Knowledge" system prompt. | **Passed (mostly):** Called `searchMaterials` on Turn 1 and returned real Postgres rows (`Synthetic Pipe 5..29`), but omitted SKUs while asking the user for a SKU. |
+| **Chained 2-hop (`25 × Synthetic Pipe 5`)** | **Passed cleanly:** Chained `searchMaterials` → `calculateLineCost` (`MAT-000005` → `₹196.25`). | **Failed:** Claimed the item didn't exist, fabricated a `5/8" pipe` at `₹68.33`, bypassed `calculateLineCost`, and failed mental math (`1712.25` instead of `1708.25`). |
+| **Strict prompt portability** | Followed strict constraints reliably with `temperature: 0.0`. | **Simulated tool call:** Executed Hop 1 (`MAT-PIN-01`), then *roleplayed* Hop 2 in plain text (`calculateLineCost(...) Out: 2000.00`) without invoking the Java method. |
+
+### Model Strengths & Failure Modes
+
+**Gemini**
+* **Strengths:** Reliable multi-hop tool orchestration (`searchMaterials` → `calculateLineCost`), strict adherence to output formatting (exact SKUs and two-decimal INR totals), and consistent instruction-following once system constraints are explicit.
+* **Failure modes:** In default `AUTO` tool-calling mode, its conversational bias overrides database lookups on vague single-word queries unless explicitly constrained by a "Zero Prior Knowledge" prompt and broad `@Tool` descriptions.
+
+**Ollama (`llama3.2:3b`)**
+* **Strengths:** Zero API cost, fully local execution, and dependable on simple 1-hop lookups (`"pipes"`, partial catalog matches) when paired with a concise, generic system prompt.
+* **Failure modes:** Degrades sharply past 1-hop tool execution—exhibiting schema omission (dropping SKUs), hallucinated fallback items with incorrect mental math, and **simulated tool execution** (printing `Out: 2000.00` in prose instead of invoking the `@Tool`, which can masquerade as a pass on trivial arithmetic).
+
+### Engineering Takeaway
+
+* **Prompt portability breaks across model sizes:** Tightening the system prompt resolved Gemini's `AUTO`-mode bypass, but pushed `llama3.2:3b` into simulating tool calls. Each profile therefore maintains its own feature-specific prompt (`application-gemini.yml` vs. `application-ollama.yml`).
+* **Production pattern:** Either route multi-step agentic tool chains to larger cloud models, or move orchestration into deterministic Java code (coarse-grained **1-hop tools**) when targeting small local models.
 
 ## License & Liability
 

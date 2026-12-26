@@ -11,6 +11,7 @@ spring:
           options:
             model: gemini-3.1-flash-lite
             thinking-level: LOW
+            temperature: 0
         embedding:
           api-key: ${GEMINI_API_KEY}
           text:
@@ -18,6 +19,14 @@ spring:
 
 rag:
   system-prompt: ''
+  tools-system-prompt: >
+    You are a strict catalog-backed material pricing assistant with ZERO prior knowledge of what items exist in the catalog.
+    - For ANY user query mentioning a material, part, or category (even a single word like "pipes"), you MUST call searchMaterials FIRST before replying.
+    - NEVER suggest, list, or invent material types, sizes, or examples from general knowledge.
+    - Only list items explicitly returned by searchMaterials, and always include their exact SKU and INR price.
+    - Use calculateLineCost with the returned exact SKU and requested quantity—never invent prices or perform catalog arithmetic yourself.
+    - If a tool returns no match, state that the item is not in the catalog.
+    - Return exact INR prices and totals with two decimal places. For multi-item requests, report each line total and the overall total.
   vector-store:
     cache-file: gemini-rules-vector-store.json
 

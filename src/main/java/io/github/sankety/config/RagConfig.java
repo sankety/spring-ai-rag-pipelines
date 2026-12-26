@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.util.StringUtils;
+import io.github.sankety.tools.MaterialPricingTools;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -69,6 +70,18 @@ public class RagConfig {
     public ChatClient pgVectorChatClient(ChatClient.Builder builder,
                                          @Value("${rag.system-prompt}") String systemPrompt) {
         configureSystemPrompt(builder, systemPrompt);
+        return builder.build();
+    }
+
+    @Bean("pgToolsChatClient")
+    @Profile("pgvector")
+    public ChatClient pgToolsChatClient(ChatClient.Builder builder,
+                                        MaterialPricingTools materialPricingTools,
+                                        @Value("${rag.tools-system-prompt}") String systemPrompt) {
+        if (StringUtils.hasText(systemPrompt)) {
+            builder.defaultSystem(systemPrompt);
+        }
+        builder.defaultTools(materialPricingTools);
         return builder.build();
     }
 
