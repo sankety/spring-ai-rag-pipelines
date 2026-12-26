@@ -6,7 +6,7 @@ A modular Spring Boot showcase demonstrating **Retrieval-Augmented Generation (R
 
 | # | Pipeline | Spring AI Components | Status |
 | :--- | :--- | :--- | :--- |
-| **01** | **Naive / Rule-Grounding RAG** *(Current)* | `SimpleVectorStore`, `QuestionAnswerAdvisor`, Gemini or Ollama | **Implemented** |
+| **01** | **Naive / Rule-Grounding RAG** | `SimpleVectorStore`, `QuestionAnswerAdvisor`, Gemini or Ollama | **Implemented** |
 | **02** | **Production Vector Store (PGVector)** | `spring-ai-starter-vector-store-pgvector`, `metadata filtering` | **Implemented** |
 | **03** | **Tool-Augmented Material Pricing** | `pg_trgm`, `JdbcClient`, Spring AI `@Tool` calling | **Implemented** |
 
@@ -29,7 +29,7 @@ A modular Spring Boot showcase demonstrating **Retrieval-Augmented Generation (R
 - **Maven 3.9+**
 - For the `gemini` profile: a **Google Gemini API Key** from [Google AI Studio](https://aistudio.google.com/api-keys)
 - For the `ollama` profile: [Ollama](https://ollama.com/) installed and running locally
-- For Pipeline 02: Docker with the Docker Compose plugin
+- For Pipeline 02 & 03: Docker with the Docker Compose plugin
 
 ## Cost & Usage Disclaimer
 
